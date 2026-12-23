@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react';
 import './App.css'
 
 const defaultProducts = [
@@ -39,20 +39,11 @@ const defaultProducts = [
 
 function App() {
 
-  // LOAD PRODUCTS AND MAKE IDS SEQUENTIAL
-  const [products, setProducts] = useState(() => {
+  // LOAD PRODUCTS
+  const [products] = useState(() => {
     try {
       const saved = localStorage.getItem('shopease_products')
-
-      const loadedProducts = saved
-        ? JSON.parse(saved)
-        : defaultProducts
-
-      return loadedProducts.map((product, index) => ({
-        ...product,
-        id: index + 1
-      }))
-
+      return saved ? JSON.parse(saved) : defaultProducts
     } catch {
       return defaultProducts
     }
@@ -72,26 +63,6 @@ function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  const [editingId, setEditingId] = useState(null)
-
-  const emptyForm = {
-    productName: '',
-    image: '',
-    price: '',
-    description: '',
-    category: 'Electronics'
-  }
-
-  const [form, setForm] = useState(emptyForm)
-
-  // SAVE PRODUCTS
-  useEffect(() => {
-    localStorage.setItem(
-      'shopease_products',
-      JSON.stringify(products)
-    )
-  }, [products])
-
   // NAVIGATION
   const navigateTo = (destination, sectionId = null) => {
     setPage(destination)
@@ -106,91 +77,6 @@ function App() {
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
-  }
-
-  // FORM INPUT
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    })
-  }
-
-  // ADD OR UPDATE PRODUCT
-  const handleSubmit = (e) => {
-    e.preventDefault()
-
-    const nextId = products.length > 0
-      ? Math.max(...products.map(product => Number(product.id))) + 1
-      : 1
-
-    const productData = {
-      ...form,
-      price: Number(form.price),
-      id: editingId || nextId
-    }
-
-    if (editingId) {
-      setProducts(previous =>
-        previous.map(product =>
-          product.id === editingId ? productData : product
-        )
-      )
-
-      alert('Product updated successfully!')
-
-    } else {
-      setProducts(previous => [...previous, productData])
-
-      alert(`Product added successfully! Product ID: ${nextId}`)
-    }
-
-    setForm(emptyForm)
-    setEditingId(null)
-  }
-
-  // EDIT PRODUCT
-  const editProduct = (product) => {
-    setForm({
-      productName: product.productName,
-      image: product.image,
-      price: String(product.price),
-      description: product.description,
-      category: product.category
-    })
-
-    setEditingId(product.id)
-    navigateTo('admin')
-  }
-
-  // DELETE PRODUCT
-  const deleteProduct = (id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
-
-      setProducts(previous =>
-        previous
-          .filter(product => product.id !== id)
-          .map((product, index) => ({
-            ...product,
-            id: index + 1
-          }))
-      )
-
-      setCart(previous =>
-        previous.filter(item => item.id !== id)
-      )
-
-      setEditingId(null)
-      setForm(emptyForm)
-
-      alert('Product deleted successfully!')
-    }
-  }
-
-  // CANCEL EDIT
-  const cancelEdit = () => {
-    setForm(emptyForm)
-    setEditingId(null)
   }
 
   // ADD TO CART
@@ -232,6 +118,7 @@ function App() {
     )
   }
 
+  // CART TOTAL
   const total = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
@@ -300,10 +187,6 @@ function App() {
             Cart ({cartCount})
           </button>
 
-          <button onClick={() => navigateTo('admin')}>
-            Admin Panel
-          </button>
-
         </div>
 
         <div className="nav-actions">
@@ -333,6 +216,7 @@ function App() {
       {page === 'shop' && (
         <>
 
+          {/* HERO SECTION */}
           <section className="hero" id="home">
 
             <div className="hero-content">
@@ -400,6 +284,7 @@ function App() {
               onChange={e => setSearch(e.target.value)}
             />
 
+            {/* CATEGORY FILTER */}
             <div className="categories">
 
               {[
@@ -421,6 +306,7 @@ function App() {
 
             </div>
 
+            {/* PRODUCT CARDS */}
             <div className="product-grid">
 
               {filteredProducts.map(product => (
@@ -442,7 +328,7 @@ function App() {
                   <p>{product.description}</p>
 
                   <h4>
-                    ₹{product.price.toLocaleString('en-IN')}
+                    ₹{Number(product.price).toLocaleString('en-IN')}
                   </h4>
 
                   <button onClick={() => addToCart(product)}>
@@ -463,181 +349,6 @@ function App() {
           </section>
 
         </>
-      )}
-
-      {/* ADMIN PAGE */}
-      {page === 'admin' && (
-        <section className="admin-section">
-
-          <h1>Admin Dashboard</h1>
-          <p>Manage your ShopEase products here.</p>
-
-          {/* PRODUCT FORM */}
-          <div className="admin-form-box">
-
-            <h2>
-              {editingId ? 'Edit Product' : 'Add New Product'}
-            </h2>
-
-            <form onSubmit={handleSubmit} className="admin-form">
-
-              <label>Product Name</label>
-
-              <input
-                name="productName"
-                placeholder="Enter product name"
-                value={form.productName}
-                onChange={handleChange}
-                required
-              />
-
-              <label>Product Image URL</label>
-
-              <input
-                name="image"
-                type="url"
-                placeholder="Paste image URL"
-                value={form.image}
-                onChange={handleChange}
-                required
-              />
-
-              <label>Price (₹)</label>
-
-              <input
-                name="price"
-                type="number"
-                min="1"
-                placeholder="Enter price"
-                value={form.price}
-                onChange={handleChange}
-                required
-              />
-
-              <label>Description</label>
-
-              <textarea
-                name="description"
-                placeholder="Enter product description"
-                value={form.description}
-                onChange={handleChange}
-                required
-              />
-
-              <label>Category</label>
-
-              <select
-                name="category"
-                value={form.category}
-                onChange={handleChange}
-              >
-                <option value="Electronics">Electronics</option>
-                <option value="Fashion">Fashion</option>
-                <option value="Home">Home</option>
-                <option value="Beauty">Beauty</option>
-                <option value="Sports">Sports</option>
-              </select>
-
-              <button type="submit" className="admin-submit">
-                {editingId ? 'Update Product' : 'Submit Product'}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  className="cancel-btn"
-                  onClick={cancelEdit}
-                >
-                  Cancel
-                </button>
-              )}
-
-            </form>
-
-          </div>
-
-          {/* PRODUCT TABLE */}
-          <div className="admin-table-box">
-
-            <h2>Product Management Table</h2>
-
-            <div className="table-wrapper">
-
-              <table>
-
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Image</th>
-                    <th>Product Name</th>
-                    <th>Price</th>
-                    <th>Category</th>
-                    <th>Description</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-
-                  {products.map(product => (
-                    <tr key={product.id}>
-
-                      <td>{product.id}</td>
-
-                      <td>
-                        <img
-                          className="table-image"
-                          src={product.image}
-                          alt={product.productName}
-                        />
-                      </td>
-
-                      <td>{product.productName}</td>
-
-                      <td>
-                        ₹{product.price.toLocaleString('en-IN')}
-                      </td>
-
-                      <td>{product.category}</td>
-
-                      <td>{product.description}</td>
-
-                      <td>
-                        <div className="table-actions">
-
-                          <button
-                            className="edit-btn"
-                            onClick={() => editProduct(product)}
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            className="delete-btn"
-                            onClick={() => deleteProduct(product.id)}
-                          >
-                            Delete
-                          </button>
-
-                        </div>
-                      </td>
-
-                    </tr>
-                  ))}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-            {products.length === 0 && (
-              <p>No products available. Add a product above.</p>
-            )}
-
-          </div>
-
-        </section>
       )}
 
       {/* CART PAGE */}
